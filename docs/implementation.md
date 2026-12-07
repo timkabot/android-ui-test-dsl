@@ -43,7 +43,9 @@ The SDK `mockFeatureFlags` builds an immutable snapshot of Boolean settings; the
 
 ## Assertions
 
-`PromoScreen` waits for the expected tagged text and then checks both visibility and exact content. An unexpected network error therefore cannot pass as a successful business-error assertion. The disabled-flag scenario checks absence of both controls as well as the explanatory message.
+`PromoScreen` waits for the expected tagged text and then checks both visibility and exact content. An unexpected network error therefore cannot pass as a successful business-error assertion. The offline demo also rejects `EXPIRED`, so the message alone cannot prove that the override ran. The Koin test records the code received by the replacement. The REST test reads the request from MockWebServer with a bounded wait and checks its method, path and JSON `code` field.
+
+The disabled-flag scenario checks absence of both controls as well as the explanatory message.
 
 ## Reference documentation
 

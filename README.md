@@ -7,14 +7,21 @@ import example.uitestdsl.AddPromocode
 import example.uitestdsl.PromoResult
 import example.uitestdsl.testing.BaseUiTest
 import example.uitestdsl.testing.PromoScreen
+import java.util.concurrent.atomic.AtomicReference
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
 class PromoErrorTest : BaseUiTest() {
+    private val submittedCode = AtomicReference<String>()
+
     @get:Rule
     val rule = makeUiTestRule {
         factory<AddPromocode> {
-            AddPromocode { PromoResult.Rejected("Срок действия промокода истёк") }
+            AddPromocode { code ->
+                submittedCode.set(code)
+                PromoResult.Rejected("Срок действия промокода истёк")
+            }
         }
     }
 
@@ -24,6 +31,7 @@ class PromoErrorTest : BaseUiTest() {
             submit("EXPIRED")
             assertResult("Срок действия промокода истёк")
         }
+        assertEquals("EXPIRED", submittedCode.get())
     }
 }
 ```

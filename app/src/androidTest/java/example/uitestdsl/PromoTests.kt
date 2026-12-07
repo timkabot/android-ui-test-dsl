@@ -5,15 +5,26 @@ import com.apollographql.apollo.testing.registerTestResponse
 import example.uitestdsl.graphql.ProductsQuery
 import example.uitestdsl.testing.BaseUiTest
 import example.uitestdsl.testing.PromoScreen
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicReference
+import okhttp3.mockwebserver.MockWebServer
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
 // Feature-level wrapper: shared setup for scenarios with an expired promo code.
 abstract class ExpiredPromoUiTest : BaseUiTest() {
+    protected val submittedCode = AtomicReference<String>()
     protected val expiredMessage = "Срок действия промокода истёк"
     @get:Rule
     val rule = makeUiTestRule {
-        factory<AddPromocode> { AddPromocode { PromoResult.Rejected(expiredMessage) } }
+        factory<AddPromocode> {
+            AddPromocode { code ->
+                submittedCode.set(code)
+                PromoResult.Rejected(expiredMessage)
+            }
+        }
     }
 }
 
@@ -23,12 +34,15 @@ class KoinPromoTest : ExpiredPromoUiTest() {
             submit("EXPIRED")
             assertResult(expiredMessage)
         }
+        assertEquals("Code received by the Koin override", "EXPIRED", submittedCode.get())
     }
 }
 
 class RestPromoTest : BaseUiTest() {
+    private lateinit var server: MockWebServer
+
     @get:Rule val rule = makeUiTestRule {
-        restMockServer {
+        server = restMockServer {
             POST("/promocodes") returns 200 withBodyContaining "\"code\":\"EXPIRED\"" withJson
                 """{"accepted":false,"message":"Срок действия промокода истёк"}"""
         }
@@ -39,6 +53,11 @@ class RestPromoTest : BaseUiTest() {
             submit("EXPIRED")
             assertResult("Срок действия промокода истёк")
         }
+        val request = server.takeRequest(2, TimeUnit.SECONDS)
+            ?: throw AssertionError("The local server did not receive the promo request")
+        assertEquals("POST", request.method)
+        assertEquals("/promocodes", request.path)
+        assertEquals("EXPIRED", JSONObject(request.body.readUtf8()).getString("code"))
     }
 }
 

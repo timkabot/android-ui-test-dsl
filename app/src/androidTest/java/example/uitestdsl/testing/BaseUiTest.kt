@@ -7,6 +7,7 @@ import io.github.timkabot.uitestdsl.FeatureFlagsDsl
 import io.github.timkabot.uitestdsl.RestMockDsl
 import io.github.timkabot.uitestdsl.UiTestEnvironment
 import io.github.timkabot.uitestdsl.mockFeatureFlags as flagValues
+import okhttp3.mockwebserver.MockWebServer
 import org.junit.rules.TestRule
 import org.koin.core.module.Module
 import retrofit2.Retrofit
@@ -23,11 +24,12 @@ abstract class BaseUiTest {
         return environment.around(composeTestRule)
     }
 
-    fun Module.restMockServer(block: RestMockDsl.() -> Unit) {
+    fun Module.restMockServer(block: RestMockDsl.() -> Unit): MockWebServer {
         val server = environment.restMockServer(block)
         val api = Retrofit.Builder().baseUrl(server.url("/"))
             .build().create(PromoApi::class.java)
         factory<AddPromocode> { RestAddPromocode(api) }
+        return server
     }
 
     fun Module.mockGraphQl(block: ApolloClient.() -> Unit) {
